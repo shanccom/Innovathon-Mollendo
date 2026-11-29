@@ -6,7 +6,7 @@ const source = readFileSync(new URL('../../apps-script/Code.gs', import.meta.url
 
 // Runs the actual Code.gs with service doubles. It does not emulate Google quotas,
 // network availability or MailApp deliverability. Shared storage supports worker tests.
-export function createHarness({ rows = [liveHeaders], store, lock, busy = false, storageFailure = false, mailFailure = false, testMode = false, activeUnavailable = false, properties = {}, maxRows = 987, maxColumns = 26 } = {}) {
+export function createHarness({ rows = [liveHeaders], store, lock, busy = false, storageFailure = false, mailFailure = false, testMode = false, activeUnavailable = false, properties = {}, maxRows = 987, maxColumns = 26, now = () => Date.parse('2026-11-28T15:00:00-05:00') } = {}) {
   let state = { rows: structuredClone(rows), properties: { ...properties } };
   const trace = [];
   let held = false;
@@ -57,6 +57,7 @@ export function createHarness({ rows = [liveHeaders], store, lock, busy = false,
     setProperty(key, value) { const next = read(); next.properties[key] = value; write(next); },
   };
   const context = vm.createContext({
+    Date: class extends Date { static now() { return now(); } },
     console: { log() {}, warn() {}, error() {} },
     PropertiesService: { getScriptProperties: () => props },
     LockService: { getScriptLock: () => ({
@@ -78,7 +79,7 @@ export function createHarness({ rows = [liveHeaders], store, lock, busy = false,
     trace,
     get rows() { return read().rows; },
     post(data) { return JSON.parse(context.doPost({ postData: { contents: typeof data === 'string' ? data : JSON.stringify(data) } }).text); },
-    health() { return JSON.parse(context.doGet().text); },
+    health(action) { return JSON.parse(context.doGet({ parameter: { action } }).text); },
     evaluate(code) { return vm.runInContext(code, context); },
   };
 }

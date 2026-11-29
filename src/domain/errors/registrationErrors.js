@@ -15,6 +15,13 @@ export class RegistrationRepositoryError extends Error {
   }
 }
 
+export class RegistrationClosedError extends RegistrationRepositoryError {
+  constructor(message) {
+    super(message);
+    this.name = 'RegistrationClosedError';
+  }
+}
+
 // Port-level error raised when the registration already exists (duplicate email or DNI).
 export class RegistrationDuplicateError extends RegistrationRepositoryError {
   constructor(message = 'Este correo o DNI ya ha sido registrado previamente.') {

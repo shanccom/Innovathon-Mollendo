@@ -7,6 +7,7 @@ var REGISTRATION_CONFIG = {
   PRODUCTION_SPREADSHEET_ID: '1U48ftJJns3-4waJrt4A4uaI4OBNQoeyg1sOzzvXllI8',
   SHEET_NAME: 'Registros',
   CODE_PREFIX: 'IM',
+  CLOSES_AT: '2026-11-29T00:00:00-05:00',
   FIELDS: [
     'fullName',
     'dni',
@@ -59,6 +60,11 @@ var REGISTRATION_CONFIG = {
 
 // Health check y consulta de datos administrativos
 function doGet(e) {
+  if (e && e.parameter && e.parameter.action === 'registration_status') {
+    const serverTime = Date.now();
+    const closesAt = Date.parse(REGISTRATION_CONFIG.CLOSES_AT);
+    return jsonResponse({ success: true, open: serverTime < closesAt, serverTime: serverTime, closesAt: closesAt });
+  }
   if (e && e.parameter && (e.parameter.action === 'read_participants' || e.parameter.action === 'data')) {
     try {
       const sheet = getRegistrationSheet();
@@ -119,6 +125,9 @@ function doPost(event) {
       return handleAttendanceAction(payload);
     }
 
+    const closesAt = Date.parse(REGISTRATION_CONFIG.CLOSES_AT);
+    if (Date.now() >= closesAt) return registrationClosedResponse();
+
     // 2. Flujo de inscripción pública (con límite de tamaño para evitar abusos)
     if (body.length > 16384) return jsonResponse({ success: false, code: 'VALIDATION', error: 'Solicitud vacía o demasiado grande.' });
     const data = normalizePayload(payload);
@@ -128,6 +137,7 @@ function doPost(event) {
     }
     lock = LockService.getScriptLock();
     locked = lock.tryLock(10000);
+    if (Date.now() >= closesAt) return registrationClosedResponse();
     if (!locked) return jsonResponse({ success: false, code: 'BUSY', retryable: true, error: 'Hay muchas inscripciones en este momento. Espera unos segundos y vuelve a intentar con los mismos datos.' });
     const sheet = getRegistrationSheet();
     const headers = ensureHeaders(sheet);
@@ -143,7 +153,7 @@ function doPost(event) {
     }
 
     const code = nextRegistrationCode(sheet, headers);
-    const now = new Date();
+    const now = new Date(Date.now());
     const row = new Array(headers.length).fill('');
     row[headers.indexOf('Código')] = code;
     row[headers.indexOf('Fecha de registro')] = now;
@@ -159,6 +169,7 @@ function doPost(event) {
     if (phoneCol > 0) sheet.getRange(nextRow, phoneCol).setNumberFormat('@');
     const refCol = headers.indexOf('Código de referido') + 1;
     if (refCol > 0) sheet.getRange(nextRow, refCol).setNumberFormat('@');
+    if (Date.now() >= closesAt) return registrationClosedResponse();
     sheet.getRange(nextRow, 1, 1, row.length).setValues([row]);
     SpreadsheetApp.flush();
     saved = { data: data, code: code, registeredAt: now.toISOString() };
@@ -175,6 +186,10 @@ function doPost(event) {
     catch (_error) { console.warn('Inscripción guardada; correo pendiente.'); }
   }
   return jsonResponse({ success: true, registrationId: saved.code, registeredAt: saved.registeredAt, emailSent: emailSent });
+}
+
+function registrationClosedResponse() {
+  return jsonResponse({ success: false, code: 'REGISTRATION_CLOSED', error: 'El plazo de inscripción ha terminado.' });
 }
 
 // Busca si el DNI o el correo personal ya existen en los registros previos de la hoja.

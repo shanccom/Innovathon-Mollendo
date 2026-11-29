@@ -10,6 +10,25 @@ import { validRegistration as valid, liveHeaders } from './fixtures/registration
 import { createHarness } from './helpers/apps-script-harness.mjs';
 import { createWorkerPool } from './helpers/worker-pool.mjs';
 
+test('el registro cierra a las 00:00 del 29 de noviembre en Perú', () => {
+  const cutoff = Date.parse('2026-11-29T05:00:00Z');
+  const lastMoment = createHarness({ now: () => cutoff - 1 });
+  assert.equal(lastMoment.health('registration_status').open, true);
+  assert.equal(lastMoment.post(valid).success, true);
+
+  const closed = createHarness({ now: () => cutoff });
+  assert.deepEqual(closed.health('registration_status'), { success: true, open: false, serverTime: cutoff, closesAt: cutoff });
+  assert.equal(closed.post(valid).code, 'REGISTRATION_CLOSED');
+  assert.deepEqual(closed.trace, []);
+  assert.equal(closed.rows.length, 1);
+
+  let checks = 0;
+  const queued = createHarness({ now: () => checks++ === 0 ? cutoff - 1 : cutoff });
+  assert.equal(queued.post(valid).code, 'REGISTRATION_CLOSED');
+  assert.deepEqual(queued.trace, ['acquire', 'release']);
+  assert.equal(queued.rows.length, 1);
+});
+
 test('celular obligatorio y válido en el paso 1 y entidad enviada', () => {
   assert.equal(createEmptyRegistration().phone, '');
   for (const phone of ['', '800000000', '90000000', '9abcdefgh', '+51900000000']) {

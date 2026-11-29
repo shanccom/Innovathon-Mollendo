@@ -1,7 +1,9 @@
 import { useRegistrationForm } from '../hooks/useRegistrationForm';
+import { useRegistrationDeadline } from '../hooks/useRegistrationDeadline';
 import { useSeo } from '../hooks/useSeo';
 import { RegistrationNavbar } from '../components/registration/RegistrationNavbar';
 import { RegistrationForm } from '../components/registration/RegistrationForm';
+import { RegistrationClosed } from '../components/registration/RegistrationClosed';
 import {
   SingleWave,
   CornerBracket,
@@ -14,12 +16,16 @@ import {
 
 export default function RegistrationPage() {
   const form = useRegistrationForm();
-  const isStep1 = form.step === 1;
-  const isStep3 = form.step === 3;
+  const deadline = useRegistrationDeadline();
+  const isClosed = form.status === 'closed' || (deadline === 'closed' && form.status !== 'success');
+  const isStep1 = deadline === 'open' && !isClosed && form.step === 1;
+  const isStep3 = !isClosed && form.step === 3;
 
   useSeo({
-    title: 'Inscripción Individual | Innovathon Mollendo 2026',
-    description: 'Postula a la Innovathon Mollendo 2026. Sé parte de esta experiencia y construyamos juntos soluciones para Mollendo e Islay.',
+    title: `${isClosed ? 'Inscripciones cerradas' : 'Inscripción Individual'} | Innovathon Mollendo 2026`,
+    description: isClosed
+      ? 'El plazo de inscripción al Innovathon Mollendo 2026 ha terminado.'
+      : 'Postula a la Innovathon Mollendo 2026. Sé parte de esta experiencia y construyamos juntos soluciones para Mollendo e Islay.',
   });
 
   return (
@@ -119,7 +125,13 @@ export default function RegistrationPage() {
       <RegistrationNavbar />
 
       {/* ----------------- MAIN CONTENT (ADAPTIVE CANVAS) ----------------- */}
-      {isStep1 ? (
+      {isClosed || deadline === 'checking' ? (
+        <main className="relative z-10 mx-auto my-auto w-full max-w-[760px] px-4 py-12 sm:px-8">
+          {isClosed ? <RegistrationClosed /> : (
+            <p role="status" className="text-center text-sm text-[#b6c2e3]">Consultando el estado de las inscripciones…</p>
+          )}
+        </main>
+      ) : isStep1 ? (
         /* Step 1: Two-column layout (Left: Headline & Slogan, Right: Registration card) */
         <main className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-16 relative z-10 my-auto py-4 lg:py-6">
           <div className="grid gap-6 sm:gap-8 lg:gap-12 lg:grid-cols-12 lg:items-start">

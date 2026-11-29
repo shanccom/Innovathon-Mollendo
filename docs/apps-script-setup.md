@@ -23,6 +23,12 @@ Sin endpoint, solo el servidor de desarrollo usa `localStorage`. Producción nun
 
 ## Duplicados y concurrencia
 
+La inscripción pública cierra el 29 de noviembre de 2026 a las 00:00 en Perú (05:00 UTC).
+El despliegue de Apps Script rechaza nuevos envíos con `REGISTRATION_CLOSED` y
+`/exec?action=registration_status` permite consultar el estado sin leer ni escribir inscripciones.
+Para activar el bloqueo en producción, publica una nueva versión de la implementación existente
+siguiendo el paso 5.
+
 La consulta por DNI y los dos correos y la escritura comparten un `ScriptLock`. Se compara Gmail sin puntos ni sufijos `+alias`, también con `googlemail.com`. Para otros dominios se conservan puntos y sufijos. El bloqueo se libera después de `SpreadsheetApp.flush()` y antes de enviar el correo. Si se agota la espera, responde JSON `BUSY`; un fallo de correo no elimina una inscripción guardada.
 
 Todos los escritores del registro deben pertenecer al mismo proyecto de Apps Script. El bloqueo de un proyecto no coordina otro proyecto independiente ni ediciones manuales.

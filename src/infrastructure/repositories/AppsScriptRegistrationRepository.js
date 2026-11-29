@@ -1,6 +1,7 @@
 import { RegistrationRepository } from '../../domain/repositories/RegistrationRepository.js';
 import {
   RegistrationRepositoryError,
+  RegistrationClosedError,
   RegistrationDuplicateError,
 } from '../../domain/errors/registrationErrors.js';
 import { assertRegistrationEndpoint, env } from '../config/env.js';
@@ -45,6 +46,9 @@ export class AppsScriptRegistrationRepository extends RegistrationRepository {
         throw new RegistrationRepositoryError('El servidor de registro respondió con un error. Inténtalo más tarde.');
       }
       if (!payload?.success) {
+        if (payload?.code === 'REGISTRATION_CLOSED') {
+          throw new RegistrationClosedError(payload.error);
+        }
         if (payload?.isDuplicate) {
           throw new RegistrationDuplicateError(payload.error ?? 'Este correo o DNI ya está registrado.');
         }

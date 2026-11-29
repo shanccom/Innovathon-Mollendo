@@ -1,14 +1,20 @@
 import { createServer } from 'node:http';
 import { createWorkerPool } from '../tests/helpers/worker-pool.mjs';
+import { createHarness } from '../tests/helpers/apps-script-harness.mjs';
 
 // Isolated local HTTP service: executes Code.gs in parallel workers against a
 // shared in-memory sheet double, never against the event's real registrations.
 export async function startQaApi(port = 8787) {
   const pool = createWorkerPool();
+  const registrationStatus = createHarness().health('registration_status');
   const server = createServer(async (req, res) => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     res.setHeader('Content-Type', 'application/json');
     if (req.method === 'GET') {
+      if (new URL(req.url, 'http://localhost').searchParams.get('action') === 'registration_status') {
+        res.end(JSON.stringify(registrationStatus));
+        return;
+      }
       const rows = pool.store.read().rows;
       if (req.url === '/metrics') {
         const dni = rows[0].indexOf('DNI');

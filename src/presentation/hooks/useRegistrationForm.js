@@ -10,6 +10,7 @@ import {
 import {
   RegistrationValidationError,
   RegistrationDuplicateError,
+  RegistrationClosedError,
 } from '../../domain/errors/registrationErrors';
 import { container } from '../../infrastructure/di/container';
 
@@ -154,6 +155,11 @@ export function useRegistrationForm() {
         setReceipt({ ...confirmation, values });
         setStatus('success');
       } catch (error) {
+        if (error instanceof RegistrationClosedError) {
+          setStatus('closed');
+          return;
+        }
+
         if (error instanceof RegistrationValidationError) {
           const fieldErrors = Object.fromEntries(Object.entries(error.fieldErrors).filter(([key]) => key !== 'focus'));
           showErrors(fieldErrors);

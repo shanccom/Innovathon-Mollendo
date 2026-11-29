@@ -183,6 +183,27 @@ try {
     await page.getByRole('button', { name: 'Siguiente', exact: true }).click();
     assert.equal(await page.getByLabel('Compañero de equipo', { exact: false }).isVisible(), true);
   });
+  await scenario('el aviso reemplaza al formulario abierto al llegar el cierre', async () => {
+    const cutoff = Date.parse('2026-11-29T05:00:00Z');
+    await page.clock.install();
+    await page.route(`${api.url}/?action=registration_status`, (route) => route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: { success: true, open: true, serverTime: cutoff - 60_000, closesAt: cutoff },
+    }));
+    await page.goto(`${base}/registro`);
+    await page.locator('#field-fullName').waitFor();
+    await page.clock.fastForward(60_000);
+    await page.getByRole('heading', { name: 'Inscripciones cerradas' }).waitFor();
+    assert.equal(await page.locator('form').count(), 0);
+
+    for (const [label, width, height] of [['mobile', 390, 844], ['desktop', 1280, 900]]) {
+      await page.setViewportSize({ width, height });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+      await page.screenshot({ path: resolve(artifacts, `registration-closed-${label}.png`), fullPage: true });
+    }
+    await page.getByRole('link', { name: 'Volver al inicio', exact: true }).click();
+    await page.waitForURL(`${base}/`);
+  });
   assert.deepEqual(pageErrors, []);
   console.log(`E2E: ${passed} escenarios aprobados, ${failures.length} fallidos. Backend local con servicios Google simulados.`);
 } finally {
