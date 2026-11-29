@@ -21,7 +21,7 @@ try {
   const base = `http://127.0.0.1:${vite.httpServer.address().port}`;
   browser = await chromium.launch({
     headless: true,
-    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || (process.platform === 'linux' ? '/usr/bin/chromium' : undefined),
+    executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
     args: ['--no-sandbox', '--disable-setuid-sandbox'],
     ...(process.platform === 'win32' ? { channel: process.env.E2E_BROWSER || 'msedge' } : {}),
   });
@@ -195,6 +195,7 @@ try {
     await page.clock.fastForward(60_000);
     await page.getByRole('heading', { name: 'Inscripciones cerradas' }).waitFor();
     assert.equal(await page.locator('form').count(), 0);
+    assert.equal(await page.getByRole('link', { name: 'Inscríbete ahora' }).count(), 0);
 
     for (const [label, width, height] of [['mobile', 390, 844], ['desktop', 1280, 900]]) {
       await page.setViewportSize({ width, height });

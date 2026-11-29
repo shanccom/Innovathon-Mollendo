@@ -122,7 +122,7 @@ export default function RegistrationPage() {
       )}
 
       {/* ----------------- DEDICATED REGISTRATION NAVBAR ----------------- */}
-      <RegistrationNavbar />
+      <RegistrationNavbar registrationClosed={deadline === 'closed' || isClosed} />
 
       {/* ----------------- MAIN CONTENT (ADAPTIVE CANVAS) ----------------- */}
       {isClosed || deadline === 'checking' ? (

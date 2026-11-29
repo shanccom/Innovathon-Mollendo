@@ -11,7 +11,7 @@ const SECTIONS = [
   ['preguntas', 'Preguntas'],
 ];
 
-export function RegistrationNavbar() {
+export function RegistrationNavbar({ registrationClosed = false }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const location = useLocation();
   const isHome = location.pathname === ROUTES.home;
@@ -56,10 +56,10 @@ export function RegistrationNavbar() {
           ))}
         </div>
       </nav>
-      <Link to={ROUTES.registration} viewTransition onClick={closeMenu} className="event-navbar__registration" aria-label="Inscríbete ahora" aria-current={isRegistration ? 'page' : undefined}>
+      {!registrationClosed && <Link to={ROUTES.registration} viewTransition onClick={closeMenu} className="event-navbar__registration" aria-label="Inscríbete ahora" aria-current={isRegistration ? 'page' : undefined}>
         <span className="event-navbar__cta-label"><span className="event-navbar__cta-long">Inscríbete ahora</span><span className="event-navbar__cta-short">Inscríbete</span></span><span className="event-navbar__cta-arrow" aria-hidden="true"><ArrowRightIcon /></span>
-      </Link>
-      <button ref={toggleRef} type="button" className="event-navbar__toggle" aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={mobileMenuOpen} aria-controls={menuId} onClick={() => setMobileMenuOpen((open) => !open)}>
+      </Link>}
+      <button ref={toggleRef} type="button" className={`event-navbar__toggle${registrationClosed ? ' ml-auto' : ''}`} aria-label={mobileMenuOpen ? 'Cerrar menú' : 'Abrir menú'} aria-expanded={mobileMenuOpen} aria-controls={menuId} onClick={() => setMobileMenuOpen((open) => !open)}>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d={mobileMenuOpen ? 'M6 6L18 18M6 18L18 6' : 'M4 6H20M4 12H20M4 18H20'} strokeWidth="2" strokeLinecap="round" /></svg>
       </button>
       </div>
